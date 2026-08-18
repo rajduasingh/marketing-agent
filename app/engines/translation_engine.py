@@ -91,32 +91,39 @@ def translate_via_google_api(text: str, target_lang_code: str, target_language_n
     if not text or target_lang_code == "en":
         return text
 
+    # Brand protection and dictionary phrase placeholders
+    placeholder_map = {}
+    protected_text = text
+    placeholder_idx = 0
+
     # Check local dictionary phrase match first
     lang_dict = SAMPLE_TRANSLATIONS.get(target_language_name, {})
     if text in lang_dict:
         return lang_dict[text]
+
     for k, v in lang_dict.items():
-        if k in text:
-            return text.replace(k, v)
+        if k in protected_text:
+            key = f"__DICT_{placeholder_idx}__"
+            placeholder_map[key] = v
+            protected_text = protected_text.replace(k, key)
+            placeholder_idx += 1
 
-    # Brand protection placeholders
     brands = ["Bayer", "Nativo", "Solomon", "Council Activ", "Dekalb 9108", "Dekalb", "Arize 6444", "Arize", "WhatsApp", "Reels"]
-    placeholder_map = {}
-    protected_text = text
-
-    for i, brand in enumerate(brands):
+    for brand in brands:
         if brand in protected_text:
-            key = f"__BRAND_{i}__"
+            key = f"__BRAND_{placeholder_idx}__"
             placeholder_map[key] = brand
             protected_text = protected_text.replace(brand, key)
+            placeholder_idx += 1
 
     try:
         url = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl={target_lang_code}&dt=t&q={urllib.parse.quote(protected_text)}"
         resp = requests.get(url, timeout=10)
         if resp.status_code == 200:
-            translated_result = resp.json()[0][0][0]
-            for key, orig_brand in placeholder_map.items():
-                translated_result = translated_result.replace(key, orig_brand)
+            # Concatenate all sentences from the translation response
+            translated_result = "".join([item[0] for item in resp.json()[0] if item[0]])
+            for key, orig_text in placeholder_map.items():
+                translated_result = translated_result.replace(key, orig_text)
             return translated_result
     except Exception as e:
         print(f"[TranslationEngine] Google API translation fallback notice for '{text[:20]}...': {e}")
