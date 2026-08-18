@@ -1,7 +1,9 @@
 import os
 import json
-import re
+import urllib.parse
+import requests
 from typing import Dict, Any, List
+
 try:
     from google import genai
     from google.genai import types
@@ -82,6 +84,45 @@ SAMPLE_TRANSLATIONS = {
     }
 }
 
+def translate_via_google_api(text: str, target_lang_code: str, target_language_name: str = "") -> str:
+    """
+    Translates English text into target Indian language using Google Translate API with dictionary fallback.
+    """
+    if not text or target_lang_code == "en":
+        return text
+
+    # Check local dictionary phrase match first
+    lang_dict = SAMPLE_TRANSLATIONS.get(target_language_name, {})
+    if text in lang_dict:
+        return lang_dict[text]
+    for k, v in lang_dict.items():
+        if k in text:
+            return text.replace(k, v)
+
+    # Brand protection placeholders
+    brands = ["Bayer", "Nativo", "Solomon", "Council Activ", "Dekalb 9108", "Dekalb", "Arize 6444", "Arize", "WhatsApp", "Reels"]
+    placeholder_map = {}
+    protected_text = text
+
+    for i, brand in enumerate(brands):
+        if brand in protected_text:
+            key = f"__BRAND_{i}__"
+            placeholder_map[key] = brand
+            protected_text = protected_text.replace(brand, key)
+
+    try:
+        url = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl={target_lang_code}&dt=t&q={urllib.parse.quote(protected_text)}"
+        resp = requests.get(url, timeout=10)
+        if resp.status_code == 200:
+            translated_result = resp.json()[0][0][0]
+            for key, orig_brand in placeholder_map.items():
+                translated_result = translated_result.replace(key, orig_brand)
+            return translated_result
+    except Exception as e:
+        print(f"[TranslationEngine] Google API translation fallback notice for '{text[:20]}...': {e}")
+
+    return text
+
 class TranslationEngineWrapper:
     """
     Modular Translation Wrapper supporting Indian Regional Languages.
@@ -96,35 +137,25 @@ class TranslationEngineWrapper:
             except Exception as e:
                 print(f"[TranslationEngine] Warning: Could not initialize Gemini client: {e}")
 
-    def translate_phrase(self, text: str, lang: str) -> str:
-        if not text or lang == "English":
-            return text
-        lang_dict = SAMPLE_TRANSLATIONS.get(lang, {})
-        if text in lang_dict:
-            return lang_dict[text]
-        # Partial pattern replacements for common terms
-        for k, v in lang_dict.items():
-            if k in text:
-                return text.replace(k, v)
-        return text
-
     def translate_storyboard(self, storyboard: Dict[str, Any], target_language: str) -> Dict[str, Any]:
         """
         Translates all narration scripts, text overlays, and CTAs in a storyboard to the target language.
         """
-        if target_language not in SUPPORTED_LANGUAGES or target_language == "English":
-            storyboard["target_language"] = target_language or "English"
+        lang_code = SUPPORTED_LANGUAGES.get(target_language, "en")
+        if target_language not in SUPPORTED_LANGUAGES or target_language == "English" or lang_code == "en":
+            storyboard["target_language"] = "English"
             return storyboard
 
         translated_sb = json.loads(json.dumps(storyboard))  # Deep copy
 
+        # Option A: Gemini LLM Translation if API key is available
         if self.client:
             try:
                 prompt = f"""
                 You are an expert agricultural translator for Bayer Crop Science in India.
                 Translate the following storyboard narration scripts, text overlays, and Call to Action into {target_language}.
                 CRITICAL RULES:
-                1. DO NOT translate brand names like 'Bayer', 'Nativo', 'Solomon', 'Council Activ', 'Dekalb', 'Arize'. Keep them as spoken / written in Latin script or proper phonetic transliteration.
+                1. DO NOT translate brand names like 'Bayer', 'Nativo', 'Solomon', 'Council Activ', 'Dekalb', 'Arize'. Keep them in Latin script or natural transliteration.
                 2. Keep agronomy tone natural for rural farmers.
                 3. Return strictly valid JSON with exact structure as provided.
 
@@ -143,18 +174,18 @@ class TranslationEngineWrapper:
                 res_json["target_language"] = target_language
                 return res_json
             except Exception as e:
-                print(f"[TranslationEngine] Gemini LLM translation failed, using fallback translation dictionary: {e}")
+                print(f"[TranslationEngine] Gemini LLM translation failed, falling back to Google Translate API: {e}")
 
-        # Dictionary & Transliteration Fallback
+        # Option B: Live Google Translate API Wrapper + Dictionary Fallback
         for scene in translated_sb.get("scenes", []):
             script = scene.get("narration_script", "")
             overlay = scene.get("text_overlay", "")
             
-            scene["narration_script"] = self.translate_phrase(script, target_language)
-            scene["text_overlay"] = self.translate_phrase(overlay, target_language)
+            scene["narration_script"] = translate_via_google_api(script, lang_code, target_language)
+            scene["text_overlay"] = translate_via_google_api(overlay, lang_code, target_language)
 
         cta = translated_sb.get("call_to_action", "")
-        translated_sb["call_to_action"] = self.translate_phrase(cta, target_language)
+        translated_sb["call_to_action"] = translate_via_google_api(cta, lang_code, target_language)
         translated_sb["target_language"] = target_language
 
         return translated_sb

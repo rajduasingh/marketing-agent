@@ -2,7 +2,7 @@ import os
 import json
 import tempfile
 from typing import Dict, Any, Optional
-from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+from PIL import Image, ImageDraw, ImageFont
 from gtts import gTTS
 import moviepy.editor as mp
 
@@ -22,6 +22,54 @@ ACCENT_GOLD = (245, 166, 35)        # Harvest Gold
 TEXT_WHITE = (255, 255, 255)
 DISCLAIMER_BG = (15, 23, 42, 220)   # Dark Slate Translucent
 
+def get_font_for_language(lang_str: str, size: int = 32):
+    """
+    Returns appropriate TrueType font supporting non-Latin Indian regional scripts.
+    """
+    font_paths_by_lang = {
+        "Telugu": [
+            "/System/Library/Fonts/KohinoorTelugu.ttc",
+            "/System/Library/Fonts/Supplemental/Telugu MN.ttc",
+            "/System/Library/Fonts/Supplemental/Telugu Sangam MN.ttc"
+        ],
+        "Hindi": [
+            "/System/Library/Fonts/Supplemental/Devanagari MN.ttc",
+            "/System/Library/Fonts/Supplemental/DevanagariMT.ttc",
+            "/System/Library/Fonts/Supplemental/ITFDevanagari.ttc"
+        ],
+        "Marathi": [
+            "/System/Library/Fonts/Supplemental/Devanagari MN.ttc",
+            "/System/Library/Fonts/Supplemental/DevanagariMT.ttc"
+        ],
+        "Tamil": [
+            "/System/Library/Fonts/Supplemental/Tamil MN.ttc",
+            "/System/Library/Fonts/Supplemental/Tamil Sangam MN.ttc"
+        ],
+        "Kannada": [
+            "/System/Library/Fonts/Supplemental/Kannada MN.ttc",
+            "/System/Library/Fonts/Supplemental/Kannada Sangam MN.ttc"
+        ],
+        "Gujarati": [
+            "/System/Library/Fonts/KohinoorGujarati.ttc"
+        ],
+        "Bengali": [
+            "/System/Library/Fonts/KohinoorBangla.ttc"
+        ]
+    }
+    
+    candidates = font_paths_by_lang.get(lang_str, []) + [
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf"
+    ]
+    
+    for path in candidates:
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                continue
+    return ImageFont.load_default()
+
 class LocalVideoEngine(BaseVideoProvider):
     """
     Local High-Fidelity Prototype Renderer powered by MoviePy, Pillow, FFmpeg, and gTTS.
@@ -37,6 +85,7 @@ class LocalVideoEngine(BaseVideoProvider):
         product_name: str,
         width: int,
         height: int,
+        target_language: str = "English",
         product_image_path: Optional[str] = None
     ) -> Image.Image:
         """
@@ -58,13 +107,10 @@ class LocalVideoEngine(BaseVideoProvider):
         draw.rectangle([(0, 0), (width, header_height)], fill=(0, 40, 30))
         draw.rectangle([(0, header_height - 6), (width, header_height)], fill=BRAND_BLUE)
 
-        # Draw Bayer Brand Badge Text
-        try:
-            title_font = ImageFont.load_default()
-        except Exception:
-            title_font = None
+        header_font = get_font_for_language("English", size=int(height * 0.022))
+        body_font = get_font_for_language(target_language, size=int(height * 0.026))
 
-        draw.text((30, int(header_height * 0.3)), "BAYER CROP SCIENCE | AGRI VIDEO PLATFORM", fill=TEXT_WHITE, font=title_font)
+        draw.text((30, int(header_height * 0.3)), "BAYER CROP SCIENCE | AGRI VIDEO PLATFORM", fill=TEXT_WHITE, font=header_font)
 
         # 3. Product Pack Image / Visual Placeholder Area
         visual_box_top = int(height * 0.15)
@@ -97,7 +143,7 @@ class LocalVideoEngine(BaseVideoProvider):
                 (int(width * 0.2), int((visual_box_top + visual_box_bottom) / 2)),
                 f"[ VISUAL: {product_name.upper()} ]",
                 fill=ACCENT_GOLD,
-                font=title_font
+                font=header_font
             )
 
         # 4. On-Screen Headline / Text Overlay Box
@@ -116,15 +162,15 @@ class LocalVideoEngine(BaseVideoProvider):
         overlay_text = scene.get("text_overlay", product_name)
         scene_num = scene.get("scene_number", 1)
 
-        draw.text((margin + 20, text_box_top + 20), f"SCENE {scene_num}", fill=ACCENT_GOLD, font=title_font)
-        draw.text((margin + 20, text_box_top + 60), overlay_text, fill=TEXT_WHITE, font=title_font)
+        draw.text((margin + 20, text_box_top + 20), f"SCENE {scene_num} ({target_language.upper()})", fill=ACCENT_GOLD, font=header_font)
+        draw.text((margin + 20, text_box_top + 60), overlay_text, fill=TEXT_WHITE, font=body_font)
 
         # 5. Mandatory Safety Disclaimer Banner at Bottom
         disclaimer_text = scene.get("mandatory_disclaimer", "Use pesticides safely. Always read label before use.")
         disc_top = int(height * 0.88)
         draw.rectangle([(0, disc_top), (width, height)], fill=(10, 15, 25))
         draw.rectangle([(0, disc_top), (width, disc_top + 4)], fill=ACCENT_GOLD)
-        draw.text((30, disc_top + 20), f"DISCLAIMER: {disclaimer_text[:120]}...", fill=(200, 200, 200), font=title_font)
+        draw.text((30, disc_top + 20), f"DISCLAIMER: {disclaimer_text[:120]}...", fill=(200, 200, 200), font=header_font)
 
         return img
 
@@ -142,16 +188,30 @@ class LocalVideoEngine(BaseVideoProvider):
         scenes = storyboard.get("scenes", [])
         product_name = storyboard.get("product_name", "Bayer Product")
         disclaimer = storyboard.get("mandatory_disclaimer", "Use pesticides safely. Always read label before use.")
+        target_lang_str = storyboard.get("target_language") or storyboard.get("selected_language") or "English"
+
+        LANG_CODE_MAP = {
+            "English": "en",
+            "Hindi": "hi",
+            "Telugu": "te",
+            "Marathi": "mr",
+            "Tamil": "ta",
+            "Kannada": "kn",
+            "Gujarati": "gu",
+            "Punjabi": "pa",
+            "Bengali": "bn"
+        }
+        gtts_lang = LANG_CODE_MAP.get(target_lang_str, "en")
 
         temp_dir = tempfile.mkdtemp()
         clips = []
 
-        print(f"[VideoEngine] Rendering {len(scenes)} scenes for '{product_name}' ({aspect_ratio} {width}x{height})...")
+        print(f"[VideoEngine] Rendering {len(scenes)} scenes in '{target_lang_str}' for '{product_name}' ({aspect_ratio} {width}x{height})...")
 
         for idx, scene in enumerate(scenes):
             scene["mandatory_disclaimer"] = disclaimer
-            # 1. Create Frame Image
-            frame_img = self.create_scene_frame(scene, product_name, width, height, product_image_path)
+            # 1. Create Frame Image with language font
+            frame_img = self.create_scene_frame(scene, product_name, width, height, target_lang_str, product_image_path)
             frame_img_path = os.path.join(temp_dir, f"scene_{idx}.png")
             frame_img.save(frame_img_path)
 
@@ -159,22 +219,8 @@ class LocalVideoEngine(BaseVideoProvider):
             narration_text = scene.get("narration_script", f"Bayer {product_name} Solution.")
             audio_path = os.path.join(temp_dir, f"audio_{idx}.mp3")
             
-            target_lang_str = storyboard.get("target_language") or storyboard.get("selected_language") or "English"
-            LANG_CODE_MAP = {
-                "English": "en",
-                "Hindi": "hi",
-                "Telugu": "te",
-                "Marathi": "mr",
-                "Tamil": "ta",
-                "Kannada": "kn",
-                "Gujarati": "gu",
-                "Punjabi": "pa",
-                "Bengali": "bn"
-            }
-            gtts_lang = LANG_CODE_MAP.get(target_lang_str, "en")
-
             try:
-                # Use gTTS with proper target language code
+                # Use gTTS with target language code
                 tts = gTTS(text=narration_text, lang=gtts_lang, slow=False)
                 tts.save(audio_path)
                 audio_clip = mp.AudioFileClip(audio_path)
@@ -222,6 +268,7 @@ class LocalVideoEngine(BaseVideoProvider):
         script_txt_path = f"{base_path}_script.txt"
         with open(script_txt_path, "w", encoding="utf-8") as f:
             f.write(f"PROJECT: {product_name} Video Marketing Script\n")
+            f.write(f"LANGUAGE: {target_lang_str}\n")
             f.write(f"ASPECT RATIO: {aspect_ratio}\n")
             f.write(f"CALL TO ACTION: {storyboard.get('call_to_action', '')}\n")
             f.write(f"MANDATORY DISCLAIMER: {disclaimer}\n\n")
@@ -250,6 +297,7 @@ class LocalVideoEngine(BaseVideoProvider):
                 "script_output": script_txt_path,
                 "srt_output": srt_path,
                 "storyboard": storyboard,
+                "language": target_lang_str,
                 "aspect_ratio": aspect_ratio,
                 "resolution": f"{width}x{height}",
                 "status": "RENDER_COMPLETE"
