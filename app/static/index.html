@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bayer Agri I2V AI Video Marketing Platform</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo-container">
+      <div class="logo-icon">B</div>
+      <div class="logo-text">
+        <h1>Bayer Agri I2V Video Platform</h1>
+        <p>Controlled AI Co-Creation Marketing Agent</p>
+      </div>
+    </div>
+    <div>
+      <span class="badge badge-success">Enterprise Prototype v1.0</span>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Stepper Navigation -->
+    <div class="stepper">
+      <div class="step-item active" id="step-1-indicator">
+        <div class="step-number">1</div>
+        <span>Prompt & Setup</span>
+      </div>
+      <div class="step-item" id="step-2-indicator">
+        <div class="step-number">2</div>
+        <span>Editable Brief</span>
+      </div>
+      <div class="step-item" id="step-3-indicator">
+        <div class="step-number">3</div>
+        <span>Storyboard Editor</span>
+      </div>
+      <div class="step-item" id="step-4-indicator">
+        <div class="step-number">4</div>
+        <span>Translation Wrapper</span>
+      </div>
+      <div class="step-item" id="step-5-indicator">
+        <div class="step-number">5</div>
+        <span>Render & Export</span>
+      </div>
+    </div>
+
+    <!-- Main Workspace Grid -->
+    <div class="main-grid">
+      <!-- Left Column: Input Form & Editors -->
+      <div class="glass-panel">
+        <div class="panel-title">
+          <span>🎬</span>
+          <span id="panel-step-title">Step 1: Campaign Prompt & Setup</span>
+        </div>
+
+        <!-- Section 1: Prompt & Controls -->
+        <form id="campaign-form">
+          <div class="form-group">
+            <label for="prompt">Campaign Prompt & Advisory Instructions</label>
+            <textarea id="prompt" rows="3" class="form-control" placeholder="e.g. Create a 20-second vertical WhatsApp video for chilli farmers explaining pest identification and introducing Bayer Solomon in Telugu."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="product_select">Bayer Product Master</label>
+              <select id="product_select" class="form-control">
+                <option value="Bayer Nativo">Bayer Nativo (Fungicide)</option>
+                <option value="Bayer Solomon">Bayer Solomon (Insecticide)</option>
+                <option value="Bayer Council Activ">Bayer Council Activ (Herbicide)</option>
+                <option value="Bayer Dekalb 9108">Bayer Dekalb 9108 (Hybrid Maize)</option>
+                <option value="Bayer Arize 6444 Gold">Bayer Arize 6444 Gold (Hybrid Paddy)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="category">Category</label>
+              <select id="category" class="form-control">
+                <option value="Crop Protection">Crop Protection</option>
+                <option value="Seeds">Seeds</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="duration">Duration (Sec)</label>
+              <select id="duration" class="form-control">
+                <option value="15">15 Seconds</option>
+                <option value="20" selected>20 Seconds</option>
+                <option value="30">30 Seconds</option>
+                <option value="45">45 Seconds</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="aspect_ratio">Aspect Ratio</label>
+              <select id="aspect_ratio" class="form-control">
+                <option value="9:16">9:16 Vertical (WhatsApp / Reels)</option>
+                <option value="1:1">1:1 Square (Instagram / Facebook)</option>
+                <option value="16:9">16:9 Landscape (YouTube / Web)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="language">Language</label>
+              <select id="language" class="form-control">
+                <option value="English">English</option>
+                <option value="Hindi">Hindi (हिंदी)</option>
+                <option value="Telugu">Telugu (తెలుగు)</option>
+                <option value="Marathi">Marathi (मराठी)</option>
+                <option value="Tamil">Tamil (தமிழ்)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="tone">Tone</label>
+              <select id="tone" class="form-control">
+                <option value="Farmer Advisory">Farmer Advisory</option>
+                <option value="High Energy Commercial">High Energy Commercial</option>
+                <option value="Urgent Alert">Urgent Alert</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="product_image">Product / Field Image Upload</label>
+            <input type="file" id="product_image" class="form-control" accept="image/*">
+          </div>
+
+          <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="checkbox" id="enable_research">
+              <span>Enable Internet Research Mode (Isolated Context)</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="btn-generate-brief" style="width: 100%;">
+            ⚡ Generate Editable Video Brief
+          </button>
+        </form>
+
+        <!-- Section 2: Storyboard Scene Editor (Hidden initially) -->
+        <div id="storyboard-editor-panel" style="display: none; margin-top: 1.5rem;">
+          <h3 style="color: var(--harvest-gold); margin-bottom: 1rem;">Scene-by-Scene Script & Storyboard Editor</h3>
+          <div id="scenes-container"></div>
+          
+          <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+            <button class="btn btn-secondary" id="btn-translate">🌐 Translate Script</button>
+            <button class="btn btn-primary" id="btn-render">🎥 Render Test MP4 Video</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Live Brief Preview, Status, & Rendered Player -->
+      <div class="glass-panel">
+        <div class="panel-title">
+          <span>📱</span>
+          <span>Live Brief & Output Studio</span>
+        </div>
+
+        <div id="status-card" style="margin-bottom: 1rem; padding: 0.8rem; background: rgba(0, 145, 220, 0.15); border-radius: 10px; border: 1px solid var(--bayer-blue);">
+          <strong>Status:</strong> <span id="job-status-text">Ready to create campaign</span>
+        </div>
+
+        <!-- Video Player Display -->
+        <div class="video-preview-container" id="player-container">
+          <div style="text-align: center; color: var(--text-muted);" id="placeholder-text">
+            <span style="font-size: 3rem; display: block;">📹</span>
+            <p>Rendered MP4 video preview will appear here</p>
+          </div>
+          <video id="video-player" controls style="display: none;"></video>
+        </div>
+
+        <!-- Download & Manifest Center -->
+        <div id="download-center" style="display: none;">
+          <h4 style="color: var(--bayer-green); margin-bottom: 0.8rem;">Asset Download Center</h4>
+          <div class="asset-grid">
+            <div class="asset-card">
+              <span style="display: block; font-size: 1.5rem;">🎥</span>
+              <a id="dl-video" href="#" download>Download MP4 Video</a>
+            </div>
+            <div class="asset-card">
+              <span style="display: block; font-size: 1.5rem;">📄</span>
+              <a id="dl-script" href="#" download>Download Script TXT</a>
+            </div>
+            <div class="asset-card">
+              <span style="display: block; font-size: 1.5rem;">💬</span>
+              <a id="dl-srt" href="#" download>Download SRT Captions</a>
+            </div>
+            <div class="asset-card">
+              <span style="display: block; font-size: 1.5rem;">📋</span>
+              <a id="dl-manifest" href="#" download>Asset Manifest JSON</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compliance & Claims Card -->
+        <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(15, 23, 42, 0.6); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+          <h4 style="font-size: 0.9rem; color: var(--harvest-gold); margin-bottom: 0.5rem;">Compliance Shield Check</h4>
+          <p id="compliance-text" style="font-size: 0.8rem; color: var(--text-muted);">
+            Approved claims and mandatory regulatory safety disclaimers will be attached automatically based on product master database.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
